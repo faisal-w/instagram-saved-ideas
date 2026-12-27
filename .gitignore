@@ -1,0 +1,41 @@
+# ---- Personal data: never commit ----
+# exports, database, downloaded media, vision results, generated dashboard
+data/*
+!data/.gitkeep
+*.db
+*.db.bak
+*.db-journal
+*.sqlite
+ideas_dashboard*.html
+ig_ideas_progress_*.json
+ig_ideas_filtered*.csv
+
+# local config (your collection names/ids)
+config/collections.json
+
+# Chrome debug profile, if someone points it inside the repo
+ChromeDebug/
+chrome-profile/
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

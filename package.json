@@ -1,0 +1,12 @@
+{
+  "name": "instagram-saved-ideas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Export your Instagram saved posts, topic-model them, and triage them in a local ideas dashboard.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "export": "node scripts/export_saved.mjs",
+    "fetch-media": "node scripts/fetch_media.mjs data/media/unclassified.txt"
+  }
+}

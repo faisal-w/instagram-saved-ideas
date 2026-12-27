@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saved Ideas Dashboard</title>
+<style>
+:root{--bg:#f5f6f8;--panel:#ffffff;--line:#e1e4ea;--tx:#1d2330;--mut:#6b7385;--ac:#3b5bdb;--idea:#3b5bdb;--todo:#e8890c;--doing:#0b8fb8;--done:#2f9e55;--drop:#9aa1ae;--hov:#eef1f6;--on:#dfe6ff;--pill:#eef0f5;--field:#ffffff}
+.vis{font-size:12.5px;background:#f3f0ff;border-left:3px solid #7950f2;padding:5px 8px;border-radius:4px}
+.url{display:flex;gap:6px;align-items:center;font-size:12px;background:var(--hov);border-radius:6px;padding:4px 8px}.url a{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Consolas,monospace}.url button{padding:1px 8px;font-size:11px}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--tx);display:grid;grid-template-columns:270px 1fr;height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:14px;overflow:auto}
+main{display:flex;flex-direction:column;overflow:hidden}
+h1{font-size:16px;margin:0 0 10px}h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:16px 0 6px}
+.f{display:flex;justify-content:space-between;padding:4px 8px;border-radius:6px;cursor:pointer;gap:6px}.f:hover{background:var(--hov)}.f.on{background:var(--on);color:var(--ac);font-weight:600}
+.f span:last-child{color:var(--mut);font-variant-numeric:tabular-nums}
+input,select,textarea,button{font:inherit;color:var(--tx);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+button{cursor:pointer;background:var(--hov)}button:hover{border-color:var(--ac)}
+.bar{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.bar input[type=search]{flex:1;min-width:220px}
+.stats{display:flex;gap:10px;padding:8px 14px;color:var(--mut);font-size:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.stats b{color:var(--tx)}
+#list{overflow:auto;padding:12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;align-content:start}
+.card{box-shadow:0 1px 2px rgba(20,30,60,.06);background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.card.s-idea{border-left-color:var(--idea)}.card.s-todo{border-left-color:var(--todo)}.card.s-doing{border-left-color:var(--doing)}.card.s-done{border-left-color:var(--done);opacity:.75}.card.s-drop{border-left-color:var(--drop);opacity:.5}
+.meta{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mut);align-items:center}
+.pill{background:var(--pill);border-radius:99px;padding:1px 8px;font-size:11px;color:#3d4558}.pill.dr{background:#fff1db;color:#a35a00}.pill.pc{background:#dcf5e7;color:#1f7a45}
+.cap{white-space:pre-wrap;max-height:4.4em;overflow:hidden;cursor:pointer}.cap.open{max-height:none}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.row select{padding:3px 6px}
+.star{cursor:pointer;font-size:18px;color:#c3c8d2;user-select:none}.star.on{color:#f0b400}
+textarea{width:100%;min-height:38px;resize:vertical;font-size:13px}
+a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
+.more{grid-column:1/-1;text-align:center;padding:10px}
+.tags input{width:140px;padding:3px 6px}
+.tabs{display:flex;gap:4px}.tabs button.on{background:var(--on);color:var(--ac);border-color:var(--ac);font-weight:600}
+#topics{overflow:auto;padding:14px;display:none;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-content:start}
+.tcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;box-shadow:0 1px 2px rgba(20,30,60,.06);transition:transform .12s}
+.tcard:hover{transform:translateY(-2px);border-color:var(--ac)}
+.col{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--line)}
+.col img,.col .ph{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--hov)}
+.tcard .tt{padding:8px 10px}.tcard .tt b{font-size:14px}.tcard .tt div{font-size:12px;color:var(--mut)}
+.banner{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.banner .col{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));background:none;gap:4px}
+.banner .col img{border-radius:4px;cursor:pointer}.banner h2{margin:0 0 8px;font-size:16px}
+.thumb{width:100%;max-height:220px;object-fit:cover;border-radius:6px;background:var(--hov);display:block}
+</style></head><body>
+<aside>
+<h1>💡 Saved Ideas</h1>
+<h3>Status</h3><div id="fStatus"></div>
+<h3>Focus</h3><div id="fFocus"></div>
+<h3>Topic</h3><div id="fTopic"></div>
+<h3>My tags</h3><div id="fTags"></div>
+<h3>Data</h3>
+<div class="row"><button onclick="exportState()">Export progress</button><label><button onclick="imp.click()">Import</button></label>
+<input id="imp" type="file" accept=".json" hidden onchange="importState(this.files[0])"></div>
+<div class="row" style="margin-top:6px"><button onclick="exportCSV()">Export filtered CSV</button></div>
+<p style="color:var(--mut);font-size:11px">Status, notes, stars and tags are saved in this browser (localStorage). Use Export to back up.</p>
+</aside>
+<main>
+<div class="bar">
+<div class="tabs"><button id="tabPosts" class="on" onclick="view('posts')">📋 Posts</button><button id="tabTopics" onclick="view('topics')">🖼 Topics</button></div>
+<input type="search" id="q" placeholder="Search captions, creators, notes, tags…">
+<select id="sort"><option value="date">Newest first</option><option value="old">Oldest first</option><option value="star">Starred first</option><option value="upd">Recently updated</option></select>
+<select id="type"><option value="">All types</option><option value="clips">Reels</option><option value="carousel_container">Carousels</option><option value="feed">Posts</option><option value="ad">Ads</option></select>
+<button onclick="randomPick()">🎲 Random idea</button>
+</div>
+<div class="stats" id="stats"></div>
+<div id="list"></div>
+<div id="topics"></div>
+</main>
+<script>
+const RAW=/*DATA*/[];
+const P=RAW.map((r,i)=>({url:r[0],creator:r[1],date:r[2],type:r[3],topic:r[4],coll:r[5],extra:r[6],cap:r[7],vis:r[8]||'',vtx:r[9]||'',src:r[10]||'',th:!!r[11],id:r[0].split('/').filter(Boolean).pop()}));
+const ST={idea:'💡 Idea',todo:'📌 To follow up',doing:'🚧 In progress',done:'✅ Done',drop:'🗑 Dismissed'};
+const KEY='igIdeasState.v1';let S=JSON.parse(localStorage.getItem(KEY)||'{}');
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const g=id=>S[id]||{};const setp=(id,k,v)=>{S[id]={...g(id),[k]:v,u:Date.now()};save();};
+let F={status:'',focus:'',topic:'',tag:''},LIM=60;
+const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function filt(skip){const q=document.getElementById('q').value.toLowerCase().trim(),ty=document.getElementById('type').value;
+ return P.filter(p=>{const s=g(p.id),st=s.s||'';
+  if(skip!=='status'&&F.status&&(F.status==='none'?st:st!==F.status))return false;
+  if(skip!=='topic'&&F.topic&&p.topic!==F.topic)return false;
+  if(skip!=='tag'&&F.tag&&!(s.t||[]).includes(F.tag))return false;
+  if(skip!=='focus'&&F.focus){if(F.focus==='star'&&!s.st)return false;if(F.focus==='dr'&&!p.extra)return false;if(F.focus==='pi'&&!p.coll.includes('Product_Ideas'))return false;if(F.focus==='note'&&!s.n)return false;}
+  if(ty&&p.type!==ty)return false;
+  if(q&&!(p.cap+' '+p.vis+' '+p.vtx+' '+p.creator+' '+p.topic+' '+(s.n||'')+' '+(s.t||[]).join(' ')).toLowerCase().includes(q))return false;return true;});}
+function facet(el,key,items){document.getElementById(el).innerHTML=items.map(([v,l,n])=>`<div class="f ${F[key]===v?'on':''}" onclick="F.${key}=F.${key}===${JSON.stringify(v).replace(/"/g,"'")}?'':${JSON.stringify(v).replace(/"/g,"'")};LIM=60;render()"><span>${esc(l)}</span><span>${n}</span></div>`).join('');}
+function render(){
+ if(typeof VIEW!=='undefined'&&VIEW==='topics'){if(F.topic)return view('posts');setTimeout(renderTopics);}
+ const sb=filt('status'),cs={};sb.forEach(p=>{const k=g(p.id).s||'none';cs[k]=(cs[k]||0)+1});
+ facet('fStatus','status',[['none','⬜ Not triaged',cs.none||0],...Object.entries(ST).map(([k,l])=>[k,l,cs[k]||0])]);
+ const fb=filt('focus');facet('fFocus','focus',[['star','⭐ Starred',fb.filter(p=>g(p.id).st).length],['dr','🤖 Drone & Robotics',fb.filter(p=>p.extra).length],['pi','📦 Product_Ideas',fb.filter(p=>p.coll.includes('Product_Ideas')).length],['note','📝 Has notes',fb.filter(p=>g(p.id).n).length]]);
+ const tb=filt('topic'),ct={};tb.forEach(p=>ct[p.topic]=(ct[p.topic]||0)+1);
+ facet('fTopic','topic',Object.entries(ct).sort((a,b)=>b[1]-a[1]).map(([k,n])=>[k,k,n]));
+ const gb=filt('tag'),cg={};gb.forEach(p=>(g(p.id).t||[]).forEach(t=>cg[t]=(cg[t]||0)+1));
+ facet('fTags','tag',Object.entries(cg).sort((a,b)=>b[1]-a[1]).map(([k,n])=>[k,'#'+k,n]));
+ if(!Object.keys(cg).length)document.getElementById('fTags').innerHTML='<div style="color:var(--mut);font-size:12px">Add tags on cards</div>';
+ let r=filt();const so=document.getElementById('sort').value;
+ r.sort(so==='old'?(a,b)=>a.date.localeCompare(b.date):so==='star'?(a,b)=>(!!g(b.id).st-!!g(a.id).st)||b.date.localeCompare(a.date):so==='upd'?(a,b)=>(g(b.id).u||0)-(g(a.id).u||0):(a,b)=>b.date.localeCompare(a.date));
+ window.CUR=r;const all=Object.values(S).filter(x=>x.s);
+ document.getElementById('stats').innerHTML=`<span>Showing <b>${r.length}</b> of ${P.length}</span>`+Object.entries(ST).map(([k,l])=>`<span>${l}: <b>${all.filter(x=>x.s===k).length}</b></span>`).join('')+`<span>Triaged: <b>${(all.length/P.length*100).toFixed(1)}%</b></span>`;
+ document.getElementById('list').innerHTML=(F.topic?banner(F.topic,r):'')+r.slice(0,LIM).map(card).join('')+(r.length>LIM?`<div class="more"><button onclick="LIM+=60;render()">Show more (${r.length-LIM} left)</button></div>`:'');}
+function card(p){const s=g(p.id);return `<div class="card s-${s.s||''}" id="c-${p.id}">
+ <div class="meta"><span class="star ${s.st?'on':''}" onclick="setp('${p.id}','st',!g('${p.id}').st);render()">★</span>
+ <a href="${p.url}" target="_blank" rel="noopener">${p.creator?'@'+esc(p.creator):'(unavailable)'}</a><span>${p.date}</span><span>${{clips:'Reel',carousel_container:'Carousel',feed:'Post',ad:'Ad'}[p.type]||p.type}</span></div>
+ <div class="meta"><span class="pill">${esc(p.topic)}</span>${p.extra?'<span class="pill dr">Drone & Robotics</span>':''}${p.coll?`<span class="pill pc">${esc(p.coll)}</span>`:''}</div>
+ ${p.th?`<a href="${p.url}" target="_blank" rel="noopener"><img class="thumb" loading="lazy" src="thumbs/${p.id}.jpg" alt="" onerror="this.remove()"></a>`:''}
+ <div class="url"><a href="${p.url}" target="_blank" rel="noopener" title="${p.url}">${p.url}</a><button onclick="navigator.clipboard.writeText('${p.url}');this.textContent='Copied';setTimeout(()=>this.textContent='Copy',1200)">Copy</button></div>
+ ${p.vis?`<div class="vis"><b>👁 From image:</b> ${esc(p.vis)}${p.vtx?`<br><span style="color:var(--mut)">Text: ${esc(p.vtx)}</span>`:''}</div>`:''}
+ <div class="cap" onclick="this.classList.toggle('open')">${esc(p.cap)||'<i style="color:var(--mut)">No caption — open post</i>'}</div>
+ <div class="row"><select onchange="setp('${p.id}','s',this.value);render()"><option value="">⬜ Not triaged</option>${Object.entries(ST).map(([k,l])=>`<option value="${k}" ${s.s===k?'selected':''}>${l}</option>`).join('')}</select>
+ <span class="tags">${(s.t||[]).map(t=>`<span class="pill" style="cursor:pointer" title="remove" onclick="rmTag('${p.id}','${esc(t)}')">#${esc(t)} ×</span>`).join(' ')} <input placeholder="+ tag, Enter" onkeydown="if(event.key==='Enter'&&this.value.trim()){addTag('${p.id}',this.value.trim());}"></span>
+ ${s.due!==undefined||s.s==='todo'?`<input type="date" value="${s.due||''}" title="Follow-up date" onchange="setp('${p.id}','due',this.value)">`:''}</div>
+ <textarea placeholder="Notes / next step…" onchange="setp('${p.id}','n',this.value)">${esc(s.n)}</textarea></div>`;}
+function addTag(id,t){t=t.toLowerCase().replace(/^#/,'').replace(/\s+/g,'-');const a=new Set(g(id).t||[]);a.add(t);setp(id,'t',[...a]);render();}
+function rmTag(id,t){setp(id,'t',(g(id).t||[]).filter(x=>x!==t));render();}
+function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click();}
+function exportState(){dl('ig_ideas_progress_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(S,null,1),'application/json');}
+function importState(f){f.text().then(t=>{const o=JSON.parse(t);if(confirm('Merge '+Object.keys(o).length+' saved entries into current progress?')){S={...S,...o};save();render();}});}
+function exportCSV(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const h=['original_url','creator','date','type','topic','drone_robotics','collections','status','starred','tags','due','notes','caption'];
+ dl('ig_ideas_filtered.csv','\ufeff'+[h.join(',')].concat(CUR.map(p=>{const s=g(p.id);return [p.url,p.creator,p.date,p.type,p.topic,p.extra?'yes':'',p.coll,s.s||'',s.st?'yes':'',(s.t||[]).join(' '),s.due||'',s.n||'',p.cap].map(q).join(',')})).join('\n'),'text/csv');}
+function randomPick(){const pool=CUR.filter(p=>!g(p.id).s);if(!pool.length)return alert('Nothing untriaged in this view');const p=pool[Math.floor(Math.random()*pool.length)];
+ document.getElementById('list').innerHTML=card(p)+'<div class="more"><button onclick="randomPick()">🎲 Another</button> <button onclick="render()">Back to list</button></div>';}
+
+const TH=id=>`thumbs/${id}.jpg`;
+function pickThumbs(list,n){return list.filter(p=>p.th).sort((a,b)=>(!!g(b.id).st-!!g(a.id).st)||b.date.localeCompare(a.date)).slice(0,n);}
+function banner(t,list){const ims=pickThumbs(list,36);
+ return `<div class="banner"><h2>🖼 ${esc(t)} <span style="color:var(--mut);font-weight:400;font-size:13px">${list.length} posts · collage of ${ims.length} most recent${list.length>ims.length?'':''}</span></h2>
+ <div class="col">${ims.map(p=>`<img loading="lazy" src="${TH(p.id)}" title="@${esc(p.creator)} — ${esc((p.vis||p.cap).slice(0,120))}" onclick="document.getElementById('c-${p.id}')?document.getElementById('c-${p.id}').scrollIntoView({behavior:'smooth',block:'center'}):window.open('${p.url}')" onerror="this.remove()">`).join('')}</div></div>`;}
+let VIEW='posts';
+function view(v){VIEW=v;document.getElementById('tabPosts').classList.toggle('on',v==='posts');document.getElementById('tabTopics').classList.toggle('on',v==='topics');
+ document.getElementById('list').style.display=v==='posts'?'grid':'none';document.getElementById('topics').style.display=v==='topics'?'grid':'none';
+ if(v==='topics')renderTopics();else render();}
+function renderTopics(){const base=filt('topic'),by={};base.forEach(p=>(by[p.topic]=by[p.topic]||[]).push(p));
+ document.getElementById('topics').innerHTML=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([t,l])=>{const ims=pickThumbs(l,9),
+  st=Object.keys(ST).map(k=>[k,l.filter(p=>g(p.id).s===k).length]).filter(x=>x[1]).map(([k,n])=>ST[k].split(' ')[0]+n).join(' ');
+  return `<div class="tcard" onclick='F.topic=${JSON.stringify(t).replace(/'/g,"&#39;")};LIM=60;view("posts")'><div class="col">${ims.map(p=>`<img loading="lazy" src="${TH(p.id)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph'}))">`).join('')}${'<div class="ph"></div>'.repeat(Math.max(0,9-ims.length))}</div>
+  <div class="tt"><b>${esc(t)}</b><div>${l.length} posts${l.filter(p=>p.extra).length?` · 🤖 ${l.filter(p=>p.extra).length}`:''}${st?' · '+st:''}</div></div></div>`;}).join('');}
+let tm;document.getElementById('q').oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{LIM=60;VIEW==='topics'?renderTopics():render()},200)};
+document.getElementById('sort').onchange=document.getElementById('type').onchange=()=>{LIM=60;render()};
+render();
+</script></body></html>
