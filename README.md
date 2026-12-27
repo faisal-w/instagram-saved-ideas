@@ -131,6 +131,13 @@ python pipeline/build_dashboard.py       # -> data/ideas_dashboard.html (open it
 
 ## Dashboard
 
+- **🏠 Home page** (opens first):
+  - An animated word cloud of topics. Words float, sized by post count, in alternating colours. Hover to highlight a word, click to open that topic, and move the mouse to push the words around.
+  - Small summary cards: posts, topics, creators, Drone & Robotics, labelled from images, triaged, starred, topic changed.
+  - A Kanban board with one column per status: Not triaged, 💡 Idea, 📌 To follow up, 🚧 In progress, ✅ Done, 🗑 Dismissed. Drag a card to another column to change its status. Double-click a card to open the post. *To follow up* is sorted by due date, and the other columns by most recently updated.
+  - All of these follow the current search, type and sidebar filters.
+- **🖼 Topics page**: one card per topic with a 3×3 image collage. Click a card to open the topic. Each topic page starts with a 36-image collage; click an image to jump to that post. Thumbnails come from `scripts/fetch_thumbs.mjs` and are stored in `data/thumbs/`. Download them right after exporting, because Instagram's CDN links expire.
+- **Fix wrong categories.** Each card has a topic dropdown: choose another topic or pick ➕ *New topic…*. Changed topics are highlighted in yellow and have an ↺ *revert* link, and **✏️ Topic changed** in the sidebar lists everything you've moved. Collages and counts update right away. To save the changes into SQLite, click **Export progress**, put the file in `data/`, then run `python pipeline/import_progress.py data/ig_ideas_progress_*.json`. `run.sh` imports the newest progress file automatically. The posts get `topic_source='manual'`, so your corrections take priority over the models.
 - Filter by status, topic, starred, Drone & Robotics, collection, has-notes and your own tags.
 - Search covers captions, creators, notes, tags and the text read from images.
 - Statuses: 💡 Idea · 📌 To follow up (with a due date) · 🚧 In progress · ✅ Done · 🗑 Dismissed
@@ -165,14 +172,17 @@ SELECT url, topic, vision_description FROM v_posts WHERE topic_source = 'vision'
 scripts/            Node: Chrome DevTools Protocol export + media download
   lib/cdp.mjs         tiny CDP client + in-page Instagram API helper
   export_saved.mjs    all saved posts -> data/all_saved.json
-  fetch_media.mjs     images/videos for a list of shortcodes
+  fetch_media.mjs     images/videos for a list of shortcodes (vision pass)
+  fetch_thumbs.mjs    one thumbnail per post -> data/thumbs/ (topic collages, cards, Kanban)
   cdp_eval.mjs        debug: run JS in a tab of the debug Chrome
+  screenshot.mjs      debug: screenshot a tab of the debug Chrome
 pipeline/           Python: database, topics, vision prep/merge, dashboard
   common.py           paths, stop words, Drone & Robotics regexes
   schema.sql          SQLite schema
   build_db.py         export -> SQLite (+ NMF topics, FTS)
   make_sheets.py      list uncaptioned posts / build contact sheets + batches
   merge_vision.py     apply vision labels
+  import_progress.py  dashboard progress export (status, notes, topic changes) -> SQLite
   build_dashboard.py  SQLite -> single-file HTML
 dashboard/template.html
 vision/INSTRUCTIONS.md  labelling brief for the vision model

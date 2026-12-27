@@ -177,6 +177,11 @@ merge_step() {
 }
 
 dashboard_step() {
+  local prog; prog="$(ls -t "$IG_DATA_DIR"/ig_ideas_progress_*.json 2>/dev/null | head -1 || true)"
+  if [[ -n "$prog" ]]; then
+    step "Importing your latest dashboard progress + topic changes ($(basename "$prog"))"
+    "$PY" pipeline/import_progress.py "$prog"
+  fi
   step "Building dashboard"
   "$PY" pipeline/build_dashboard.py --out "$IG_DATA_DIR/ideas_dashboard.html"
   local f="$IG_DATA_DIR/ideas_dashboard.html"

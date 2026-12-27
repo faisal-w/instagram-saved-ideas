@@ -31,7 +31,8 @@ CREATE TABLE post_collections(
 );
 CREATE TABLE progress(              -- your follow-up state (import from the dashboard's "Export progress")
   shortcode TEXT PRIMARY KEY REFERENCES posts,
-  status TEXT, starred INTEGER, tags TEXT, due TEXT, notes TEXT, updated_at TEXT
+  status TEXT, starred INTEGER, tags TEXT, due TEXT, notes TEXT, updated_at TEXT,
+  topic_override TEXT              -- topic you picked in the dashboard (applied to posts.topic_id, source 'manual')
 );
 CREATE INDEX ix_topic ON posts(topic_id);
 CREATE INDEX ix_creator ON posts(creator);

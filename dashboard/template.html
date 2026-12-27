@@ -30,7 +30,8 @@ a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
 .more{grid-column:1/-1;text-align:center;padding:10px}
 .tags input{width:140px;padding:3px 6px}
 .tabs{display:flex;gap:4px}.tabs button.on{background:var(--on);color:var(--ac);border-color:var(--ac);font-weight:600}
-#topics{overflow:auto;padding:14px;display:none;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-content:start}
+#topics{flex:1;min-height:0;overflow:auto;padding:14px;display:none;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));grid-auto-rows:max-content;gap:14px;align-content:start}
+#list{flex:1;min-height:0;grid-auto-rows:max-content}.tcard,.banner{flex-shrink:0}
 .tcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;box-shadow:0 1px 2px rgba(20,30,60,.06);transition:transform .12s}
 .tcard:hover{transform:translateY(-2px);border-color:var(--ac)}
 .col{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--line)}
@@ -39,6 +40,23 @@ a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
 .banner{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
 .banner .col{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));background:none;gap:4px}
 .banner .col img{border-radius:4px;cursor:pointer}.banner h2{margin:0 0 8px;font-size:16px}
+.tsel{font-size:11px;padding:1px 6px;border-radius:99px;background:var(--pill);max-width:220px}.tsel.ov{background:#fff4c2;border-color:#e0b400}
+
+#home{flex:1;min-height:0;overflow:auto;padding:14px;display:none}
+.cloud{position:relative;height:360px;background:linear-gradient(135deg,#f7f9ff,#fdf7ff);border:1px solid var(--line);border-radius:12px;overflow:hidden;user-select:none}
+.cloud span{position:absolute;white-space:nowrap;font-weight:700;cursor:pointer;line-height:1;transition:transform .15s,text-shadow .15s;will-change:left,top}
+.cloud span:hover{transform:scale(1.18);text-shadow:0 2px 10px rgba(0,0,0,.18);z-index:5}
+.cloud .hint{position:absolute;right:10px;bottom:8px;font-size:11px;color:var(--mut);font-weight:400;cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:10px 0 14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px}.kpi b{display:block;font-size:16px}.kpi span{font-size:11px;color:var(--mut)}
+.kanban{display:grid;grid-template-columns:repeat(6,minmax(210px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px}
+.kcol{background:#eef1f6;border-radius:10px;padding:8px;min-height:160px;display:flex;flex-direction:column;gap:6px;border-top:4px solid var(--line)}
+.kcol.over{outline:2px dashed var(--ac);background:#e6ecff}
+.kcol h4{margin:0 2px 4px;font-size:13px;display:flex;justify-content:space-between}.kcol h4 span{color:var(--mut);font-weight:400}
+.kc{background:#fff;border:1px solid var(--line);border-radius:7px;padding:6px;cursor:grab;font-size:12px;display:flex;gap:6px;align-items:flex-start}
+.kc:active{cursor:grabbing}.kc.drag{opacity:.4}.kc img{width:42px;height:42px;object-fit:cover;border-radius:4px;flex:none;background:var(--hov)}
+.kc .kt{flex:1;min-width:0}.kc .kt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kc .kt div{color:var(--mut);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.kc .due{color:#c92a2a;font-weight:600}.kmore{font-size:12px;text-align:center;color:var(--ac);cursor:pointer;padding:4px}
 .thumb{width:100%;max-height:220px;object-fit:cover;border-radius:6px;background:var(--hov);display:block}
 </style></head><body>
 <aside>
@@ -55,7 +73,7 @@ a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
 </aside>
 <main>
 <div class="bar">
-<div class="tabs"><button id="tabPosts" class="on" onclick="view('posts')">📋 Posts</button><button id="tabTopics" onclick="view('topics')">🖼 Topics</button></div>
+<div class="tabs"><button id="tabHome" class="on" onclick="view('home')">🏠 Home</button><button id="tabPosts" onclick="view('posts')">📋 Posts</button><button id="tabTopics" onclick="view('topics')">🖼 Topics</button></div>
 <input type="search" id="q" placeholder="Search captions, creators, notes, tags…">
 <select id="sort"><option value="date">Newest first</option><option value="old">Oldest first</option><option value="star">Starred first</option><option value="upd">Recently updated</option></select>
 <select id="type"><option value="">All types</option><option value="clips">Reels</option><option value="carousel_container">Carousels</option><option value="feed">Posts</option><option value="ad">Ads</option></select>
@@ -64,6 +82,7 @@ a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
 <div class="stats" id="stats"></div>
 <div id="list"></div>
 <div id="topics"></div>
+<div id="home"></div>
 </main>
 <script>
 const RAW=/*DATA*/[];
@@ -71,24 +90,27 @@ const P=RAW.map((r,i)=>({url:r[0],creator:r[1],date:r[2],type:r[3],topic:r[4],co
 const ST={idea:'💡 Idea',todo:'📌 To follow up',doing:'🚧 In progress',done:'✅ Done',drop:'🗑 Dismissed'};
 const KEY='igIdeasState.v1';let S=JSON.parse(localStorage.getItem(KEY)||'{}');
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
-const g=id=>S[id]||{};const setp=(id,k,v)=>{S[id]={...g(id),[k]:v,u:Date.now()};save();};
+const g=id=>S[id]||{};const tp=p=>g(p.id).tp||p.topic;
+const ALLT=()=>[...new Set(P.map(p=>p.topic).concat(Object.values(S).map(x=>x.tp).filter(Boolean)))].sort((a,b)=>a.localeCompare(b));
+function setTopic(id,v,el){if(v==='__new'){v=(prompt('New topic name:')||'').trim();if(!v){el.value=tp(P.find(p=>p.id===id));return;}}
+ const orig=P.find(p=>p.id===id).topic;if(v==='__orig')v=orig;setp(id,'tp',v===orig?undefined:v);render();}const setp=(id,k,v)=>{S[id]={...g(id),[k]:v,u:Date.now()};save();};
 let F={status:'',focus:'',topic:'',tag:''},LIM=60;
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function filt(skip){const q=document.getElementById('q').value.toLowerCase().trim(),ty=document.getElementById('type').value;
  return P.filter(p=>{const s=g(p.id),st=s.s||'';
   if(skip!=='status'&&F.status&&(F.status==='none'?st:st!==F.status))return false;
-  if(skip!=='topic'&&F.topic&&p.topic!==F.topic)return false;
+  if(skip!=='topic'&&F.topic&&tp(p)!==F.topic)return false;
   if(skip!=='tag'&&F.tag&&!(s.t||[]).includes(F.tag))return false;
-  if(skip!=='focus'&&F.focus){if(F.focus==='star'&&!s.st)return false;if(F.focus==='dr'&&!p.extra)return false;if(F.focus==='pi'&&!p.coll.includes('Product_Ideas'))return false;if(F.focus==='note'&&!s.n)return false;}
+  if(skip!=='focus'&&F.focus){if(F.focus==='star'&&!s.st)return false;if(F.focus==='dr'&&!p.extra)return false;if(F.focus==='pi'&&!p.coll.includes('Product_Ideas'))return false;if(F.focus==='note'&&!s.n)return false;if(F.focus==='tpo'&&!s.tp)return false;}
   if(ty&&p.type!==ty)return false;
-  if(q&&!(p.cap+' '+p.vis+' '+p.vtx+' '+p.creator+' '+p.topic+' '+(s.n||'')+' '+(s.t||[]).join(' ')).toLowerCase().includes(q))return false;return true;});}
+  if(q&&!(p.cap+' '+p.vis+' '+p.vtx+' '+p.creator+' '+tp(p)+' '+(s.n||'')+' '+(s.t||[]).join(' ')).toLowerCase().includes(q))return false;return true;});}
 function facet(el,key,items){document.getElementById(el).innerHTML=items.map(([v,l,n])=>`<div class="f ${F[key]===v?'on':''}" onclick="F.${key}=F.${key}===${JSON.stringify(v).replace(/"/g,"'")}?'':${JSON.stringify(v).replace(/"/g,"'")};LIM=60;render()"><span>${esc(l)}</span><span>${n}</span></div>`).join('');}
 function render(){
- if(typeof VIEW!=='undefined'&&VIEW==='topics'){if(F.topic)return view('posts');setTimeout(renderTopics);}
+ if(typeof VIEW!=='undefined'&&VIEW!=='posts'){if(F.topic)return view('posts');setTimeout(VIEW==='topics'?renderTopics:renderHome);}
  const sb=filt('status'),cs={};sb.forEach(p=>{const k=g(p.id).s||'none';cs[k]=(cs[k]||0)+1});
  facet('fStatus','status',[['none','⬜ Not triaged',cs.none||0],...Object.entries(ST).map(([k,l])=>[k,l,cs[k]||0])]);
- const fb=filt('focus');facet('fFocus','focus',[['star','⭐ Starred',fb.filter(p=>g(p.id).st).length],['dr','🤖 Drone & Robotics',fb.filter(p=>p.extra).length],['pi','📦 Product_Ideas',fb.filter(p=>p.coll.includes('Product_Ideas')).length],['note','📝 Has notes',fb.filter(p=>g(p.id).n).length]]);
- const tb=filt('topic'),ct={};tb.forEach(p=>ct[p.topic]=(ct[p.topic]||0)+1);
+ const fb=filt('focus');facet('fFocus','focus',[['star','⭐ Starred',fb.filter(p=>g(p.id).st).length],['dr','🤖 Drone & Robotics',fb.filter(p=>p.extra).length],['pi','📦 Product_Ideas',fb.filter(p=>p.coll.includes('Product_Ideas')).length],['note','📝 Has notes',fb.filter(p=>g(p.id).n).length],['tpo','✏️ Topic changed',fb.filter(p=>g(p.id).tp).length]]);
+ const tb=filt('topic'),ct={};tb.forEach(p=>ct[tp(p)]=(ct[tp(p)]||0)+1);
  facet('fTopic','topic',Object.entries(ct).sort((a,b)=>b[1]-a[1]).map(([k,n])=>[k,k,n]));
  const gb=filt('tag'),cg={};gb.forEach(p=>(g(p.id).t||[]).forEach(t=>cg[t]=(cg[t]||0)+1));
  facet('fTags','tag',Object.entries(cg).sort((a,b)=>b[1]-a[1]).map(([k,n])=>[k,'#'+k,n]));
@@ -101,7 +123,7 @@ function render(){
 function card(p){const s=g(p.id);return `<div class="card s-${s.s||''}" id="c-${p.id}">
  <div class="meta"><span class="star ${s.st?'on':''}" onclick="setp('${p.id}','st',!g('${p.id}').st);render()">★</span>
  <a href="${p.url}" target="_blank" rel="noopener">${p.creator?'@'+esc(p.creator):'(unavailable)'}</a><span>${p.date}</span><span>${{clips:'Reel',carousel_container:'Carousel',feed:'Post',ad:'Ad'}[p.type]||p.type}</span></div>
- <div class="meta"><span class="pill">${esc(p.topic)}</span>${p.extra?'<span class="pill dr">Drone & Robotics</span>':''}${p.coll?`<span class="pill pc">${esc(p.coll)}</span>`:''}</div>
+ <div class="meta"><select class="tsel ${s.tp?'ov':''}" title="${s.tp?'Changed by you (original: '+esc(p.topic)+')':'Change topic'}" onchange="setTopic('${p.id}',this.value,this)">${ALLT().map(t=>`<option ${t===tp(p)?'selected':''} value="${esc(t)}">${esc(t)}</option>`).join('')}<option value="__new">➕ New topic…</option></select>${s.tp?`<span class="pill" style="cursor:pointer" title="Revert to ${esc(p.topic)}" onclick="setTopic('${p.id}','__orig')">↺ revert</span>`:''}${p.extra?'<span class="pill dr">Drone & Robotics</span>':''}${p.coll?`<span class="pill pc">${esc(p.coll)}</span>`:''}</div>
  ${p.th?`<a href="${p.url}" target="_blank" rel="noopener"><img class="thumb" loading="lazy" src="thumbs/${p.id}.jpg" alt="" onerror="this.remove()"></a>`:''}
  <div class="url"><a href="${p.url}" target="_blank" rel="noopener" title="${p.url}">${p.url}</a><button onclick="navigator.clipboard.writeText('${p.url}');this.textContent='Copied';setTimeout(()=>this.textContent='Copy',1200)">Copy</button></div>
  ${p.vis?`<div class="vis"><b>👁 From image:</b> ${esc(p.vis)}${p.vtx?`<br><span style="color:var(--mut)">Text: ${esc(p.vtx)}</span>`:''}</div>`:''}
@@ -115,8 +137,8 @@ function rmTag(id,t){setp(id,'t',(g(id).t||[]).filter(x=>x!==t));render();}
 function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click();}
 function exportState(){dl('ig_ideas_progress_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(S,null,1),'application/json');}
 function importState(f){f.text().then(t=>{const o=JSON.parse(t);if(confirm('Merge '+Object.keys(o).length+' saved entries into current progress?')){S={...S,...o};save();render();}});}
-function exportCSV(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const h=['original_url','creator','date','type','topic','drone_robotics','collections','status','starred','tags','due','notes','caption'];
- dl('ig_ideas_filtered.csv','\ufeff'+[h.join(',')].concat(CUR.map(p=>{const s=g(p.id);return [p.url,p.creator,p.date,p.type,p.topic,p.extra?'yes':'',p.coll,s.s||'',s.st?'yes':'',(s.t||[]).join(' '),s.due||'',s.n||'',p.cap].map(q).join(',')})).join('\n'),'text/csv');}
+function exportCSV(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const h=['original_url','creator','date','type','topic','original_topic','drone_robotics','collections','status','starred','tags','due','notes','caption'];
+ dl('ig_ideas_filtered.csv','\ufeff'+[h.join(',')].concat(CUR.map(p=>{const s=g(p.id);return [p.url,p.creator,p.date,p.type,tp(p),p.topic,p.extra?'yes':'',p.coll,s.s||'',s.st?'yes':'',(s.t||[]).join(' '),s.due||'',s.n||'',p.cap].map(q).join(',')})).join('\n'),'text/csv');}
 function randomPick(){const pool=CUR.filter(p=>!g(p.id).s);if(!pool.length)return alert('Nothing untriaged in this view');const p=pool[Math.floor(Math.random()*pool.length)];
  document.getElementById('list').innerHTML=card(p)+'<div class="more"><button onclick="randomPick()">🎲 Another</button> <button onclick="render()">Back to list</button></div>';}
 
@@ -125,16 +147,69 @@ function pickThumbs(list,n){return list.filter(p=>p.th).sort((a,b)=>(!!g(b.id).s
 function banner(t,list){const ims=pickThumbs(list,36);
  return `<div class="banner"><h2>🖼 ${esc(t)} <span style="color:var(--mut);font-weight:400;font-size:13px">${list.length} posts · collage of ${ims.length} most recent${list.length>ims.length?'':''}</span></h2>
  <div class="col">${ims.map(p=>`<img loading="lazy" src="${TH(p.id)}" title="@${esc(p.creator)} — ${esc((p.vis||p.cap).slice(0,120))}" onclick="document.getElementById('c-${p.id}')?document.getElementById('c-${p.id}').scrollIntoView({behavior:'smooth',block:'center'}):window.open('${p.url}')" onerror="this.remove()">`).join('')}</div></div>`;}
-let VIEW='posts';
-function view(v){VIEW=v;document.getElementById('tabPosts').classList.toggle('on',v==='posts');document.getElementById('tabTopics').classList.toggle('on',v==='topics');
- document.getElementById('list').style.display=v==='posts'?'grid':'none';document.getElementById('topics').style.display=v==='topics'?'grid':'none';
- if(v==='topics')renderTopics();else render();}
-function renderTopics(){const base=filt('topic'),by={};base.forEach(p=>(by[p.topic]=by[p.topic]||[]).push(p));
+let VIEW='home';
+function view(v){VIEW=v;if(v!=='posts')F.topic='';for(const t of ['Home','Posts','Topics'])document.getElementById('tab'+t).classList.toggle('on',v===t.toLowerCase());
+ document.getElementById('list').style.display=v==='posts'?'grid':'none';document.getElementById('topics').style.display=v==='topics'?'grid':'none';document.getElementById('home').style.display=v==='home'?'block':'none';
+ if(v!=='home')stopCloud();render();}
+function renderTopics(){const base=filt('topic'),by={};base.forEach(p=>(by[tp(p)]=by[tp(p)]||[]).push(p));
  document.getElementById('topics').innerHTML=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([t,l])=>{const ims=pickThumbs(l,9),
   st=Object.keys(ST).map(k=>[k,l.filter(p=>g(p.id).s===k).length]).filter(x=>x[1]).map(([k,n])=>ST[k].split(' ')[0]+n).join(' ');
   return `<div class="tcard" onclick='F.topic=${JSON.stringify(t).replace(/'/g,"&#39;")};LIM=60;view("posts")'><div class="col">${ims.map(p=>`<img loading="lazy" src="${TH(p.id)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph'}))">`).join('')}${'<div class="ph"></div>'.repeat(Math.max(0,9-ims.length))}</div>
   <div class="tt"><b>${esc(t)}</b><div>${l.length} posts${l.filter(p=>p.extra).length?` · 🤖 ${l.filter(p=>p.extra).length}`:''}${st?' · '+st:''}</div></div></div>`;}).join('');}
-let tm;document.getElementById('q').oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{LIM=60;VIEW==='topics'?renderTopics():render()},200)};
+
+// ---------------------------------------------------------------- Home: word cloud + charts
+const PAL=['#3b5bdb','#e8590c','#2f9e44','#ae3ec9','#1098ad','#f08c00','#d6336c','#5f3dc4','#0ca678','#c92a2a'];
+let CLOUD=null;
+function stopCloud(){if(CLOUD){cancelAnimationFrame(CLOUD.raf);CLOUD=null;}}
+function counts(list,key){const m={};list.forEach(p=>{const k=key(p);if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]);}
+const q1=v=>JSON.stringify(v).replace(/"/g,'&quot;');
+function renderHome(){
+ const base=filt('topic'),tc=counts(base,tp),el=document.getElementById('home');
+ const all=base.map(p=>g(p.id)),tri=all.filter(x=>x.s).length;
+ const kp=[[base.length.toLocaleString(),'posts in view'],[tc.length,'topics'],[new Set(base.map(p=>p.creator).filter(Boolean)).size.toLocaleString(),'creators'],
+  [base.filter(p=>p.extra).length,'🤖 Drone & Robotics'],[base.filter(p=>p.src==='vision').length,'👁 labelled from images'],
+  [(base.length?tri/base.length*100:0).toFixed(1)+'%','triaged'],[all.filter(x=>x.st).length,'⭐ starred'],[base.filter(p=>g(p.id).tp).length,'✏️ topic changed']];
+ el.innerHTML=`<div class="cloud" id="cloud"><div class="hint">hover to highlight · click a topic to open it · move the mouse to push words</div></div>
+ <div class="kpis">${kp.map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+ <div class="kanban" id="kanban"></div>`;
+ const sig=JSON.stringify(tc);if(!CLOUD||CLOUD.sig!==sig||!document.querySelector('#cloud span')){startCloud(tc);if(CLOUD)CLOUD.sig=sig;}else document.getElementById('cloud').replaceWith(CLOUD.box);renderKanban(base);}
+
+const KCOLS=[['','⬜ Not triaged','#9aa1ae'],['idea',ST.idea,'var(--idea)'],['todo',ST.todo,'var(--todo)'],['doing',ST.doing,'var(--doing)'],['done',ST.done,'var(--done)'],['drop',ST.drop,'var(--drop)']];
+let KLIM={};
+function renderKanban(base){const el=document.getElementById('kanban');if(!el)return;
+ el.innerHTML=KCOLS.map(([k,l,c])=>{let items=base.filter(p=>(g(p.id).s||'')===k);
+  items.sort(k==='todo'?(a,b)=>(g(a.id).due||'9999').localeCompare(g(b.id).due||'9999'):(a,b)=>(g(b.id).u||0)-(g(a.id).u||0)||b.date.localeCompare(a.date));
+  const lim=KLIM[k]||(k?40:15);
+  return `<div class="kcol" data-s="${k}" style="border-top-color:${c}" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="kDrop(event,'${k}')">
+   <h4>${l}<span>${items.length.toLocaleString()}</span></h4>
+   ${items.slice(0,lim).map(p=>{const s=g(p.id);return `<div class="kc" draggable="true" ondragstart="event.dataTransfer.setData('text',this.dataset.id);this.classList.add('drag')" ondragend="this.classList.remove('drag')" data-id="${p.id}" ondblclick="window.open('${p.url}')" title="Drag to another column · double-click to open the post">
+    ${p.th?`<img loading="lazy" src="thumbs/${p.id}.jpg" alt="" onerror="this.remove()">`:''}<div class="kt"><b>${s.st?'⭐ ':''}@${esc(p.creator||'unknown')}</b><div>${esc(tp(p))}${s.due?` · <span class="due">📅 ${s.due}</span>`:''}</div><div>${esc((p.vis||p.cap).slice(0,90))}</div></div></div>`}).join('')}
+   ${items.length>lim?`<div class="kmore" onclick="KLIM['${k}']=${lim}+40;renderHome()">show ${Math.min(40,items.length-lim)} more…</div>`:''}
+   ${!items.length?'<div style="color:var(--mut);font-size:12px;text-align:center;padding:14px 0">drop posts here</div>':''}</div>`;}).join('');}
+function kDrop(e,k){e.preventDefault();const id=e.dataTransfer.getData('text');if(!id)return;setp(id,'s',k||undefined);render();}
+function startCloud(tc){stopCloud();const box=document.getElementById('cloud');if(!box||!tc.length)return;
+ const W=box.clientWidth,H=box.clientHeight-14,max=tc[0][1],min=tc[tc.length-1][1];let words=[];
+ // place largest first on an elliptical spiral; if anything doesn't fit, shrink all fonts and retry
+ for(let scale=1;scale>.35;scale*=.9){box.querySelectorAll('span').forEach(e=>e.remove());const placed=[];words=[];let fail=0;
+  tc.forEach(([t,n],i)=>{const sp=document.createElement('span');sp.textContent=t;sp.title=`${t}: ${n} posts`;
+   sp.style.fontSize=(12+30*Math.sqrt((n-min)/Math.max(1,max-min)))*scale+'px';sp.style.color=PAL[i%PAL.length];
+   sp.onclick=()=>{F.topic=t;view('posts')};box.appendChild(sp);const w=sp.offsetWidth,h=sp.offsetHeight,G=10;
+   let ok=null;for(let k=0;k<12000&&!ok;k++){const a=k*.08,rad=.7*a,x=W/2+rad*Math.cos(a)*(W/H)-w/2,y=H/2+rad*Math.sin(a)-h/2;
+    if(x<6||y<6||x+w>W-6||y+h>H-6)continue;if(!placed.some(q=>x<q.x+q.w+G&&x+w+G>q.x&&y<q.y+q.h+G/2&&y+h+G/2>q.y))ok={x,y,w,h};}
+   if(!ok){fail++;ok={x:0,y:0,w,h};}placed.push(ok);
+   words.push({el:sp,ax:ok.x,ay:ok.y,x:ok.x,y:ok.y,ph:Math.random()*6.28,sp:.5+Math.random()*.7,amp:2+Math.random()*3});});
+  if(!fail)break;}
+ let mx=-1e4,my=-1e4;box.onmousemove=e=>{const r=box.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top};box.onmouseleave=()=>{mx=my=-1e4};
+ CLOUD={raf:0,box};const t0=performance.now();
+ const tick=now=>{const t=(now-t0)/1000;for(const w of words){if(w.el.matches(':hover'))continue;
+   let tx=w.ax+Math.cos(t*w.sp+w.ph)*w.amp,ty=w.ay+Math.sin(t*w.sp*1.3+w.ph)*w.amp*.6;
+   const cx=tx+w.el.offsetWidth/2,cy=ty+w.el.offsetHeight/2,dx=cx-mx,dy=cy-my,d=Math.hypot(dx,dy);
+   if(d<120&&d>0){const f=(120-d)/120*28;tx+=dx/d*f;ty+=dy/d*f;}
+   w.x+=(tx-w.x)*.12;w.y+=(ty-w.y)*.12;w.el.style.left=w.x+'px';w.el.style.top=w.y+'px';}
+  if(CLOUD)CLOUD.raf=requestAnimationFrame(tick);};
+ CLOUD.raf=requestAnimationFrame(tick);}
+let RZ;window.addEventListener('resize',()=>{clearTimeout(RZ);RZ=setTimeout(()=>{if(VIEW==='home')renderHome()},250)});
+let tm;document.getElementById('q').oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{LIM=60;render()},200)};
 document.getElementById('sort').onchange=document.getElementById('type').onchange=()=>{LIM=60;render()};
-render();
+view('home');
 </script></body></html>
